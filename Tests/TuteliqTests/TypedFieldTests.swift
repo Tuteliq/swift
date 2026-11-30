@@ -30,6 +30,26 @@ final class TypedFieldTests: XCTestCase {
         XCTAssertNil(try decode(UnsafeResult.self, without).riskLevel)
     }
 
+    func testAFlaggedPageSeverityDecodesAndAnUnknownOneIsUnknown() throws {
+        let json = #"{"page_number":2,"risk_score":0.7,"severity":"high","detected_endpoints":["unsafe"]}"#
+        XCTAssertEqual(try decode(DocumentFlaggedPage.self, json).severity, .high)
+        let newer = json.replacingOccurrences(of: #""severity":"high""#, with: #""severity":"severe""#)
+        XCTAssertEqual(try decode(DocumentFlaggedPage.self, newer).severity, .unknown)
+    }
+
+    func testASyntheticTextLevelDecodesAndAnUnknownOneIsUnknown() throws {
+        let json = #"{"endpoint":"synthetic-text","detected":true,"severity":0.6,"level":"medium","classification":"suspected_synthetic","confidence":0.7,"risk_score":0.6,"categories":[],"recommended_action":"none","rationale":"r"}"#
+        XCTAssertEqual(try decode(SyntheticTextResult.self, json).level, .medium)
+        let newer = json.replacingOccurrences(of: #""level":"medium""#, with: #""level":"extreme""#)
+        XCTAssertEqual(try decode(SyntheticTextResult.self, newer).level, .unknown)
+    }
+
+    func testAnUnknownSeverityReEncodesAsItsRawValue() throws {
+        // A cached result re-encodes the raw value; `unknown` is response-only.
+        let encoded = try JSONEncoder().encode([ContentSeverity.unknown])
+        XCTAssertEqual(String(data: encoded, encoding: .utf8), #"["unknown"]"#)
+    }
+
     // MARK: - Verification
 
     func testDocumentQualityDecodes() throws {

@@ -80,13 +80,13 @@ https://github.com/Tuteliq/swift.git
 Changes that need an edit:
 
 - **Comparisons with strings** (`result.quality == "poor"`) become comparisons with cases (`result.quality == .poor`). Where you need the string, use `.rawValue`.
-- **New enum case.** `ContentSeverity` gained `.unknown`, so an exhaustive `switch` over it needs that case or a `default`.
+- **New enum case.** `ContentSeverity` gained `.unknown`, so an exhaustive `switch` over it needs that case or a `default`. `.unknown` has no place in a severity order, so decide explicitly how your code treats it (for example, route it to review) instead of comparing it with `.high` or `.critical`.
 
 Behaviour changes, with no compile error:
 
 - **A severity this version doesn't know** decodes as `ContentSeverity.unknown`. In 3.x, an unknown `overall_severity` failed the whole response.
 - **An unknown `chip_policy` on a new session** decodes as `nil` instead of failing `createVerificationSession`.
-- **A policy rule saved with an override severity this version doesn't know** lists with `overrideSeverity` set to `nil`.
+- **A policy rule saved with an override severity this version doesn't know** lists with `overrideSeverity` set to `nil`. If you update that rule from the listed value, the override is not sent back, so avoid re-saving such rules from this SDK version.
 
 `language` and `ageGroup` stay `String`, because the API accepts any language code and free age group labels such as `"11-13"`.
 

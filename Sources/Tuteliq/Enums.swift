@@ -80,7 +80,8 @@ public enum ContentSeverity: String, Codable, Sendable, UnknownDecodable {
     case medium
     case high
     case critical
-    /// A level this SDK version doesn't know.
+    /// A level this SDK version doesn't know. Response-only: don't send it to
+    /// the API, and don't place it in a severity ordering.
     case unknown
 }
 

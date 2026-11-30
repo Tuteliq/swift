@@ -95,7 +95,7 @@ public struct SyntheticTextResult: Codable, Sendable {
     public let endpoint: String
     public let detected: Bool
     public let severity: Double
-    public let level: String
+    public let level: ContentSeverity
     public let classification: SyntheticClassification
     public let confidence: Double
     public let riskScore: Double
@@ -234,7 +234,7 @@ public struct SyntheticImageResult: Codable, Sendable {
     public let endpoint: String
     public let detected: Bool
     public let severity: Double
-    public let level: String
+    public let level: ContentSeverity
     public let classification: SyntheticClassification
     public let confidence: Double
     public let riskScore: Double
@@ -305,7 +305,7 @@ public struct SyntheticAudioResult: Codable, Sendable {
     public let endpoint: String
     public let detected: Bool
     public let severity: Double
-    public let level: String
+    public let level: ContentSeverity
     public let classification: SyntheticClassification
     public let confidence: Double
     public let riskScore: Double
@@ -403,7 +403,7 @@ public struct SyntheticVideoResult: Codable, Sendable {
     public let endpoint: String
     public let detected: Bool
     public let severity: Double
-    public let level: String
+    public let level: ContentSeverity
     public let classification: SyntheticClassification
     public let confidence: Double
     public let riskScore: Double

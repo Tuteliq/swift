@@ -7,13 +7,13 @@ public struct VoiceStreamConfig: Sendable {
     /// Flush interval in seconds (5–30, default 10).
     public var intervalSeconds: Int?
     /// Analysis types to run on each flush.
-    public var analysisTypes: [String]?
+    public var analysisTypes: [VoiceAnalysisType]?
     /// Additional context for analysis.
     public var context: AnalysisContext?
 
     public init(
         intervalSeconds: Int? = nil,
-        analysisTypes: [String]? = nil,
+        analysisTypes: [VoiceAnalysisType]? = nil,
         context: AnalysisContext? = nil
     ) {
         self.intervalSeconds = intervalSeconds
@@ -157,7 +157,7 @@ public struct VoiceStreamHandlers: Sendable {
 ///
 /// ```swift
 /// let session = tuteliq.voiceStream(
-///     config: VoiceStreamConfig(intervalSeconds: 10, analysisTypes: ["bullying", "unsafe"]),
+///     config: VoiceStreamConfig(intervalSeconds: 10, analysisTypes: [.bullying, .unsafe]),
 ///     handlers: VoiceStreamHandlers(
 ///         onTranscription: { print("Transcript:", $0.text) },
 ///         onAlert: { print("Alert:", $0.category, $0.severity) }
@@ -303,13 +303,18 @@ public final class VoiceStreamSession: @unchecked Sendable {
 
     private func sendConfig(_ config: VoiceStreamConfig) async throws {
         guard let ws = webSocket else { return }
+        let data = try JSONSerialization.data(withJSONObject: Self.configPayload(config))
+        try await ws.send(.string(String(data: data, encoding: .utf8)!))
+    }
 
+    /// The `config` message for the server.
+    static func configPayload(_ config: VoiceStreamConfig) -> [String: Any] {
         var payload: [String: Any] = ["type": "config"]
         if let interval = config.intervalSeconds {
             payload["interval_seconds"] = interval
         }
         if let types = config.analysisTypes {
-            payload["analysis_types"] = types
+            payload["analysis_types"] = types.map(\.rawValue)
         }
         if let ctx = config.context {
             var contextDict: [String: String] = [:]
@@ -327,9 +332,7 @@ public final class VoiceStreamSession: @unchecked Sendable {
             }
             payload["context"] = contextDict
         }
-
-        let data = try JSONSerialization.data(withJSONObject: payload)
-        try await ws.send(.string(String(data: data, encoding: .utf8)!))
+        return payload
     }
 
     private func listenForMessages() {

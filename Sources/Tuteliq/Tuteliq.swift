@@ -1263,7 +1263,7 @@ public final class Tuteliq: @unchecked Sendable {
     ///
     /// ```swift
     /// let session = tuteliq.voiceStream(
-    ///     config: VoiceStreamConfig(intervalSeconds: 10, analysisTypes: ["bullying", "unsafe"]),
+    ///     config: VoiceStreamConfig(intervalSeconds: 10, analysisTypes: [.bullying, .unsafe]),
     ///     handlers: VoiceStreamHandlers(
     ///         onTranscription: { print("Transcript:", $0.text) },
     ///         onAlert: { print("Alert:", $0.category, $0.severity) }

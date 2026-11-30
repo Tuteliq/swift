@@ -529,8 +529,8 @@ public struct UnsafeResult: Codable, Sendable {
     public let severity: Severity
     public let confidence: Double
     public let riskScore: Double
-    /// `none` / `low` / `medium` / `high` / `critical`, derived from `riskScore`.
-    public let riskLevel: String?
+    /// Derived from `riskScore`.
+    public let riskLevel: ContentSeverity?
     /// Always generated, including in fast mode.
     public let rationale: String?
     public let recommendedAction: RecommendedAction
@@ -1304,8 +1304,7 @@ public struct DetectionResult: Codable, Sendable {
     public let severity: Double
     public let confidence: Double
     public let riskScore: Double
-    /// `none` / `low` / `medium` / `high` / `critical`.
-    public let level: String
+    public let level: ContentSeverity
     public let categories: [DetectionCategory]
     public let recommendedAction: RecommendedAction
     /// Human-readable expansion of `recommendedAction`. Do not branch on it.
@@ -1444,8 +1443,7 @@ public struct AnalyseMultiEndpointResult: Codable, Sendable {
     public let severity: Double
     public let confidence: Double?
     public let riskScore: Double?
-    /// `none` / `low` / `medium` / `high` / `critical`.
-    public let level: String
+    public let level: ContentSeverity
     public let categories: [DetectionCategory]
     public let recommendedAction: RecommendedAction
     /// Human-readable expansion of `recommendedAction`. Do not branch on it.
@@ -1656,8 +1654,9 @@ public struct VerificationSession: Codable, Sendable {
     /// Epoch **milliseconds** at which the session expires.
     public let expiresAt: Int64
     public let mode: VerificationMode
-    /// Which checks the session runs: `"full"` or `"liveness_only"`.
-    public let verificationMode: String?
+    /// Which checks the session runs. `nil` when the server doesn't say or
+    /// sends a mode this SDK version doesn't know.
+    public let verificationMode: SessionVerificationMode?
     /// Camera capture width the API recommends, in pixels.
     public let recommendedImageWidth: Int?
     /// How a chip read counts as document evidence for this session.
@@ -1668,6 +1667,19 @@ public struct VerificationSession: Codable, Sendable {
     /// ``expiresAt`` as a `Date`.
     public var expiresAtDate: Date {
         Date(timeIntervalSince1970: TimeInterval(expiresAt) / 1000)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sessionId = try container.decode(String.self, forKey: .sessionId)
+        url = try container.decode(String.self, forKey: .url)
+        expiresAt = try container.decode(Int64.self, forKey: .expiresAt)
+        mode = try container.decode(VerificationMode.self, forKey: .mode)
+        // A mode or policy this version doesn't know must not fail session creation.
+        verificationMode = container.decodeLenient(SessionVerificationMode.self, forKey: .verificationMode)
+        recommendedImageWidth = try container.decodeIfPresent(Int.self, forKey: .recommendedImageWidth)
+        chipPolicy = container.decodeLenient(ChipPolicy.self, forKey: .chipPolicy)
+        autoCapture = container.decodeLenient(Bool.self, forKey: .autoCapture)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -2133,7 +2145,7 @@ public struct DocumentPageEndpointResult: Codable, Sendable {
     /// Risk score (0.0–1.0).
     public let riskScore: Double
     /// Risk level.
-    public let level: String
+    public let level: ContentSeverity
     /// Detected categories.
     public let categories: [DocumentCategory]
     /// Evidence excerpts.
@@ -2173,7 +2185,7 @@ public struct DocumentPageResult: Codable, Sendable {
     /// Highest risk score on this page.
     public let pageRiskScore: Double
     /// Page severity level.
-    public let pageSeverity: String
+    public let pageSeverity: ContentSeverity
 
     enum CodingKeys: String, CodingKey {
         case pageNumber = "page_number"
@@ -2193,7 +2205,7 @@ public struct DocumentFlaggedPage: Codable, Sendable {
     /// Risk score.
     public let riskScore: Double
     /// Severity level.
-    public let severity: String
+    public let severity: ContentSeverity
     /// Endpoints that detected threats on this page.
     public let detectedEndpoints: [String]
 
@@ -2222,7 +2234,7 @@ public struct DocumentAnalysisResult: Codable, Sendable {
     /// Highest risk score across all pages (0.0–1.0).
     public let overallRiskScore: Double
     /// Overall severity level.
-    public let overallSeverity: String
+    public let overallSeverity: ContentSeverity
     /// Unique list of endpoints that detected threats.
     public let detectedEndpoints: [String]
     /// Pages with risk score >= 0.3.

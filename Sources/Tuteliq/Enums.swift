@@ -59,13 +59,30 @@ public enum AnalysisType: String, Codable, Sendable {
     case image
 }
 
-/// Severity levels that include `none` — used for visual and overall media analysis.
-public enum ContentSeverity: String, Codable, Sendable {
+/// A response value the API may add to over time. A value this SDK version
+/// doesn't recognise decodes as `unknown` instead of failing the whole response.
+public protocol UnknownDecodable: RawRepresentable, Decodable where RawValue == String {
+    static var unknown: Self { get }
+}
+
+public extension UnknownDecodable {
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: raw) ?? .unknown
+    }
+}
+
+/// Severity levels that include `none`, used for detection levels and visual,
+/// document and overall media analysis.
+public enum ContentSeverity: String, Codable, Sendable, UnknownDecodable {
     case none
     case low
     case medium
     case high
     case critical
+    /// A level this SDK version doesn't know. Response-only: don't send it to
+    /// the API, and don't place it in a severity ordering.
+    case unknown
 }
 
 /// The action Tuteliq recommends, ordered weakest to strongest.

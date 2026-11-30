@@ -49,7 +49,7 @@ Add Tuteliq to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Tuteliq/swift.git", from: "3.2.0")
+    .package(url: "https://github.com/Tuteliq/swift.git", from: "4.0.0")
 ]
 ```
 
@@ -62,6 +62,33 @@ https://github.com/Tuteliq/swift.git
 
 - Swift 5.9+
 - iOS 15+ / macOS 12+ / tvOS 15+ / watchOS 8+ / visionOS 1+
+
+### Migrating from 3.x
+
+4.0.0 types the fields the API sends from a fixed set of values, so you compare against enum cases instead of strings. Where a newer API adds a value this version doesn't know, the response still decodes.
+
+| 3.x | 4.0.0 |
+|---|---|
+| `DocumentValidationResult.quality: String` | `DocumentQuality`: `.good`, `.poor`, `.invalid`, or `.unknown` for a value this version doesn't know |
+| `VerificationSession.verificationMode: String?` | `SessionVerificationMode?`; `nil` for a mode this version doesn't know |
+| `level: String` on `DetectionResult`, `AnalyseMultiEndpointResult`, `DocumentPageEndpointResult` and the synthetic content results | `ContentSeverity` |
+| `UnsafeResult.riskLevel: String?` | `ContentSeverity?` |
+| `DocumentAnalysisResult.overallSeverity`, `DocumentPageResult.pageSeverity` and `DocumentFlaggedPage.severity` (`String`) | `ContentSeverity` |
+| `VoiceStreamConfig.analysisTypes: [String]?` | `[VoiceAnalysisType]?`, e.g. `[.bullying, .unsafe]` |
+| `PolicyRuleAction.overrideSeverity: String?` | `RuleSeverity?` |
+
+Changes that need an edit:
+
+- **Comparisons with strings** (`result.quality == "poor"`) become comparisons with cases (`result.quality == .poor`). Where you need the string, use `.rawValue`.
+- **New enum case.** `ContentSeverity` gained `.unknown`, so an exhaustive `switch` over it needs that case or a `default`. `.unknown` has no place in a severity order, so decide explicitly how your code treats it (for example, route it to review) instead of comparing it with `.high` or `.critical`.
+
+Behaviour changes, with no compile error:
+
+- **A severity this version doesn't know** decodes as `ContentSeverity.unknown`. In 3.x, an unknown `overall_severity` failed the whole response.
+- **An unknown `chip_policy` on a new session** decodes as `nil` instead of failing `createVerificationSession`.
+- **A policy rule saved with an override severity this version doesn't know** lists with `overrideSeverity` set to `nil`. If you update that rule from the listed value, the override is not sent back, so avoid re-saving such rules from this SDK version.
+
+`language` and `ageGroup` stay `String`, because the API accepts any language code and free age group labels such as `"11-13"`.
 
 ### Migrating from 2.x
 
@@ -452,7 +479,7 @@ Real-time voice analysis over WebSocket (`URLSessionWebSocketTask`, no dependenc
 
 ```swift
 let session = tuteliq.voiceStream(
-    config: VoiceStreamConfig(intervalSeconds: 10, analysisTypes: ["bullying", "unsafe"]),
+    config: VoiceStreamConfig(intervalSeconds: 10, analysisTypes: [.bullying, .unsafe]),
     handlers: VoiceStreamHandlers(
         onTranscription: { print("Transcript: \($0.text)") },
         onAlert: { print("Alert: \($0.category) (\($0.severity))") }

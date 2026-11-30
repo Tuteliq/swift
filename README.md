@@ -577,6 +577,8 @@ print(age.livenessValid, identity.faceConfidence ?? 0)
 
 **Auto-capture.** `autoCapture` on `CreateVerificationSessionInput` sets whether the capture UI takes the document photo itself once the document is framed, steady and sharp (`true`, the default), or the user taps Capture (`false`). The hosted page follows it, and it is returned on the session. In your own capture UI, read `mode.capturesAutomatically`.
 
+**Document country.** `documentCountry` on `CreateVerificationSessionInput` names the country the document is from, as a `DocumentCountry` (`.sweden`, `.northMacedonia`). It helps read a document that names no country, such as most driving licences; the document's own country always wins, and a different one comes back as a warning. To set it from the device instead, pass it to `VerificationSessionClient(credentials:documentCountry:)`: it then travels with every document upload and the submit. `DocumentCountry(isoCode:)` maps a `Locale` region code, and `localizedName(in:)` gives a name for a country picker.
+
 | | Age | Identity |
 |---|---|---|
 | Plan | Pro and above | Business, Enterprise |

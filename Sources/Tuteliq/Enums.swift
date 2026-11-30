@@ -257,6 +257,85 @@ public enum DocumentType: String, Codable, Sendable {
     case driversLicense = "drivers_license"
 }
 
+/// The country a document was issued in, for ``CreateVerificationSessionInput/documentCountry``
+/// and ``VerificationSessionClient/documentCountry``. The countries whose documents the API reads.
+///
+/// A hint for reading the document, never an override: the document's own country wins, and the
+/// hint only fills in where the document names none (most driving licences). It is the document's
+/// country, not where the end user lives.
+public enum DocumentCountry: String, Codable, Sendable, CaseIterable {
+    // The European Union
+    case austria = "AT"
+    case belgium = "BE"
+    case bulgaria = "BG"
+    case croatia = "HR"
+    case cyprus = "CY"
+    case czechia = "CZ"
+    case denmark = "DK"
+    case estonia = "EE"
+    case finland = "FI"
+    case france = "FR"
+    case germany = "DE"
+    case greece = "GR"
+    case hungary = "HU"
+    case ireland = "IE"
+    case italy = "IT"
+    case latvia = "LV"
+    case lithuania = "LT"
+    case luxembourg = "LU"
+    case malta = "MT"
+    case netherlands = "NL"
+    case poland = "PL"
+    case portugal = "PT"
+    case romania = "RO"
+    case slovakia = "SK"
+    case slovenia = "SI"
+    case spain = "ES"
+    case sweden = "SE"
+    // The rest of Europe
+    case unitedKingdom = "GB"
+    case unitedStates = "US"
+    case norway = "NO"
+    case iceland = "IS"
+    case switzerland = "CH"
+    case liechtenstein = "LI"
+    case northMacedonia = "MK"
+    // The Americas
+    case canada = "CA"
+    case mexico = "MX"
+    case brazil = "BR"
+    case argentina = "AR"
+    case chile = "CL"
+    case colombia = "CO"
+    case peru = "PE"
+    case ecuador = "EC"
+    case uruguay = "UY"
+    // Asia, Oceania and Africa
+    case australia = "AU"
+    case newZealand = "NZ"
+    case japan = "JP"
+    case southKorea = "KR"
+    case china = "CN"
+    case taiwan = "TW"
+    case india = "IN"
+    case thailand = "TH"
+    case israel = "IL"
+    case turkey = "TR"
+    case southAfrica = "ZA"
+
+    /// The country for an ISO 3166-1 alpha-2 code in any case, such as a `Locale` region (`"SE"`).
+    /// `"UK"` is read as the United Kingdom. `nil` for a country the API does not read documents from.
+    public init?(isoCode: String) {
+        let code = isoCode.trimmingCharacters(in: .whitespaces).uppercased()
+        self.init(rawValue: code == "UK" ? "GB" : code)
+    }
+
+    /// The country's name in `locale`, for a country picker.
+    public func localizedName(in locale: Locale = .current) -> String {
+        locale.localizedString(forRegionCode: rawValue) ?? rawValue
+    }
+}
+
 /// Verification result status.
 public enum VerificationStatus: String, Codable, Sendable {
     case verified

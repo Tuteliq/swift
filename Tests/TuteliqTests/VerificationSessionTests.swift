@@ -109,11 +109,37 @@ final class SessionMockURLProtocol: URLProtocol {
 }
 
 final class SessionClientTests: XCTestCase {
-    private func client() throws -> VerificationSessionClient {
+    private func client(documentCountry: DocumentCountry? = nil) throws -> VerificationSessionClient {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SessionMockURLProtocol.self]
         let credentials = try VerificationSessionCredentials(sessionURL: "https://verify.tuteliq.ai/age/?session=s1&token=t1")
-        return VerificationSessionClient(credentials: credentials, session: URLSession(configuration: config))
+        return VerificationSessionClient(credentials: credentials, session: URLSession(configuration: config), documentCountry: documentCountry)
+    }
+
+    func testTheDocumentCountryTravelsWithTheDocumentAndTheSubmit() async throws {
+        var body = Data()
+        SessionMockURLProtocol.handler = { _, data in body = data; return (200, Data(#"{"valid":true,"quality":"good","issues":[],"retained":true}"#.utf8)) }
+        let sweden = try client(documentCountry: .sweden)
+        _ = try await sweden.validateDocument(Data("IMG".utf8), side: .front, documentType: .driversLicense, captureSource: .camera)
+        var text = String(decoding: body, as: UTF8.self)
+        let country = try XCTUnwrap(text.range(of: "name=\"document_country\"\r\n\r\nSE"))
+        let file = try XCTUnwrap(text.range(of: "name=\"document\"; filename="))
+        XCTAssertLessThan(country.lowerBound, file.lowerBound, "fields before the file")
+
+        SessionMockURLProtocol.handler = { _, data in body = data; return (200, Data(#"{"ok":true,"status":"completed"}"#.utf8)) }
+        _ = try await sweden.submit(SessionSubmission(documentType: .driversLicense, selfie: Data("S".utf8), liveness: capture))
+        text = String(decoding: body, as: UTF8.self)
+        XCTAssertTrue(text.contains("name=\"document_country\"\r\n\r\nSE"))
+    }
+
+    func testNoDocumentCountryIsSentWhenNoneIsSet() async throws {
+        var body = Data()
+        SessionMockURLProtocol.handler = { _, data in body = data; return (200, Data(#"{"valid":true,"quality":"good","issues":[],"retained":true}"#.utf8)) }
+        _ = try await client().validateDocument(Data("IMG".utf8), side: .front, documentType: .driversLicense, captureSource: .camera)
+        XCTAssertFalse(String(decoding: body, as: UTF8.self).contains("document_country"))
+        SessionMockURLProtocol.handler = { _, data in body = data; return (200, Data(#"{"ok":true,"status":"completed"}"#.utf8)) }
+        _ = try await client().submit(SessionSubmission(documentType: .driversLicense, selfie: Data("S".utf8), liveness: capture))
+        XCTAssertFalse(String(decoding: body, as: UTF8.self).contains("document_country"))
     }
 
     func testValidateDocumentSendsFieldsBeforeFileWithSessionToken() async throws {
@@ -339,5 +365,32 @@ final class SessionClientTests: XCTestCase {
         for field in ["ef_com", "dg1", "dg2", "ef_sod"] {
             XCTAssertTrue(text.contains("name=\"\(field)\"; filename=\"\(field).bin\"\r\nContent-Type: application/octet-stream"), field)
         }
+    }
+}
+
+// MARK: - Document country
+
+final class DocumentCountryTests: XCTestCase {
+    func testReadsAnAlpha2CodeInAnyCaseAndUK() {
+        XCTAssertEqual(DocumentCountry(isoCode: "se"), .sweden)
+        XCTAssertEqual(DocumentCountry(isoCode: " MK "), .northMacedonia)
+        XCTAssertEqual(DocumentCountry(isoCode: "UK"), .unitedKingdom)
+        XCTAssertEqual(DocumentCountry(isoCode: "GB"), .unitedKingdom)
+    }
+
+    func testIsNilForACountryTheAPIDoesNotRead() {
+        XCTAssertNil(DocumentCountry(isoCode: "XX"))
+        XCTAssertNil(DocumentCountry(isoCode: "SWE"))
+        XCTAssertNil(DocumentCountry(isoCode: ""))
+    }
+
+    func testEveryCaseIsATwoLetterRegionWithAName() {
+        XCTAssertEqual(DocumentCountry.allCases.count, 54)
+        let english = Locale(identifier: "en_US")
+        for country in DocumentCountry.allCases {
+            XCTAssertTrue(country.rawValue.range(of: "^[A-Z]{2}$", options: .regularExpression) != nil, country.rawValue)
+            XCTAssertNotEqual(country.localizedName(in: english), country.rawValue, "\(country) has no region name")
+        }
+        XCTAssertEqual(DocumentCountry.sweden.localizedName(in: english), "Sweden")
     }
 }

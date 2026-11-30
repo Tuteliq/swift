@@ -1295,6 +1295,42 @@ final class TuteliqTests: XCTestCase {
         XCTAssertTrue(capturedRequest?.url?.path.contains("/api/v1/verify/session") ?? false)
     }
 
+    func testCreateVerificationSessionSendsTheDocumentCountry() async throws {
+        var body: [String: Any] = [:]
+        let client = try makeClient { request in
+            if let data = request.httpBodyStream.map(Self.readAll) ?? request.httpBody {
+                body = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+            }
+            return self.mockResponse(statusCode: 201, json: [
+                "session_id": "vs_test123",
+                "mobile_url": "https://verify.tuteliq.ai/identity/?session=vs_test123&token=t",
+                "expires_at": Int64(1_760_000_000_000),
+                "mode": "identity",
+            ])
+        }
+        _ = try await client.createVerificationSession(
+            CreateVerificationSessionInput(mode: .identity, documentType: .driversLicense, documentCountry: .northMacedonia)
+        )
+        XCTAssertEqual(body["document_country"] as? String, "MK")
+    }
+
+    func testCreateVerificationSessionLeavesTheDocumentCountryOutWhenNotSet() async throws {
+        var body: [String: Any] = ["document_country": "unset"]
+        let client = try makeClient { request in
+            if let data = request.httpBodyStream.map(Self.readAll) ?? request.httpBody {
+                body = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+            }
+            return self.mockResponse(statusCode: 201, json: [
+                "session_id": "vs_test123",
+                "mobile_url": "https://verify.tuteliq.ai/age/?session=vs_test123&token=t",
+                "expires_at": Int64(1_760_000_000_000),
+                "mode": "age",
+            ])
+        }
+        _ = try await client.createVerificationSession(CreateVerificationSessionInput(mode: .age))
+        XCTAssertNil(body["document_country"])
+    }
+
     func testCreateVerificationSessionSendsTheChipPolicy() async throws {
         var body: [String: Any] = [:]
         let client = try makeClient { request in

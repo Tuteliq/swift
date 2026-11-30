@@ -1142,6 +1142,7 @@ public final class Tuteliq: @unchecked Sendable {
     public func createVerificationSession(_ input: CreateVerificationSessionInput) async throws -> VerificationSession {
         var body = CreateVerificationSessionRequest(mode: input.mode.rawValue)
         body.documentType = input.documentType?.rawValue
+        body.documentCountry = input.documentCountry?.rawValue
         body.chipPolicy = input.chipPolicy?.rawValue
         body.autoCapture = input.autoCapture
         return try await request(method: "POST", path: "/api/v1/verify/session", body: body)

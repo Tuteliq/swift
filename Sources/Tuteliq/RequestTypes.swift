@@ -221,6 +221,7 @@ struct BatchItemData: Encodable {
 struct CreateVerificationSessionRequest: Encodable {
     let mode: String
     var documentType: String?
+    var documentCountry: String?
     var chipPolicy: String?
     var autoCapture: Bool?
 }

@@ -1621,6 +1621,9 @@ public struct CreateVerificationSessionInput: Sendable {
     public var mode: VerificationMode
     /// Document type to verify.
     public var documentType: DocumentType?
+    /// The country the document is from, when the app knows it: helps read a document that
+    /// names no country, such as most driving licences. Applies to every upload in the session.
+    public var documentCountry: DocumentCountry?
     /// How a passport or ID card chip read counts as document evidence. `nil` leaves
     /// the server's default, ``ChipPolicy/optional``.
     public var chipPolicy: ChipPolicy?
@@ -1632,11 +1635,13 @@ public struct CreateVerificationSessionInput: Sendable {
     public init(
         mode: VerificationMode,
         documentType: DocumentType? = nil,
+        documentCountry: DocumentCountry? = nil,
         chipPolicy: ChipPolicy? = nil,
         autoCapture: Bool? = nil
     ) {
         self.mode = mode
         self.documentType = documentType
+        self.documentCountry = documentCountry
         self.chipPolicy = chipPolicy
         self.autoCapture = autoCapture
     }

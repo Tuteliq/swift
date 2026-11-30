@@ -5,11 +5,20 @@ import Foundation
 /// made server-side. This client only uploads what the device captured.
 public final class VerificationSessionClient: Sendable {
     public let credentials: VerificationSessionCredentials
+    /// The country the document is from, sent with every document upload and the submit.
+    /// `nil` leaves the one the session was created with, if any.
+    public let documentCountry: DocumentCountry?
     private let session: URLSession
     private let timeout: TimeInterval
 
-    public init(credentials: VerificationSessionCredentials, session: URLSession? = nil, timeout: TimeInterval = 60) {
+    public init(
+        credentials: VerificationSessionCredentials,
+        session: URLSession? = nil,
+        timeout: TimeInterval = 60,
+        documentCountry: DocumentCountry? = nil
+    ) {
         self.credentials = credentials
+        self.documentCountry = documentCountry
         self.timeout = timeout
         if let session {
             self.session = session
@@ -97,6 +106,7 @@ public final class VerificationSessionClient: Sendable {
         // Fields first: the server reads `side` before the file.
         form.addField("side", side.rawValue)
         form.addField("document_type", documentType.rawValue)
+        form.addDocumentCountry(documentCountry)
         form.addField("document_capture_source", captureSource.rawValue)
         form.addContext(context)
         form.addFile("document", filename: "document.jpg", mimeType: "image/jpeg", data: jpeg)
@@ -178,6 +188,7 @@ public final class VerificationSessionClient: Sendable {
         if let type = submission.documentType {
             form.addField("document_type", type.rawValue)
         }
+        form.addDocumentCountry(documentCountry)
         if let token = submission.liveness?.token {
             form.addField("liveness_token", token)
         }
@@ -381,6 +392,13 @@ struct MultipartForm {
     mutating func addContext(_ context: CaptureContext?) {
         if let json = context?.encodedJSON() {
             addField("capture_context", json)
+        }
+    }
+
+    /// The `document_country` field, when there is one.
+    mutating func addDocumentCountry(_ country: DocumentCountry?) {
+        if let country {
+            addField("document_country", country.rawValue)
         }
     }
 

@@ -55,20 +55,30 @@ public struct PolicyRuleAction: Codable, Sendable {
     /// Message or reason attached to the action.
     public var message: String?
     /// Override the detected severity.
-    public var overrideSeverity: String?
+    public var overrideSeverity: RuleSeverity?
 
     public init(
         type: RuleActionType,
         escalateTo: String? = nil,
         notifyChannel: String? = nil,
         message: String? = nil,
-        overrideSeverity: String? = nil
+        overrideSeverity: RuleSeverity? = nil
     ) {
         self.type = type
         self.escalateTo = escalateTo
         self.notifyChannel = notifyChannel
         self.message = message
         self.overrideSeverity = overrideSeverity
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        type = try container.decode(RuleActionType.self, forKey: .type)
+        escalateTo = try container.decodeIfPresent(String.self, forKey: .escalateTo)
+        notifyChannel = try container.decodeIfPresent(String.self, forKey: .notifyChannel)
+        message = try container.decodeIfPresent(String.self, forKey: .message)
+        // A rule saved with a severity this version doesn't know still lists.
+        overrideSeverity = container.decodeLenient(RuleSeverity.self, forKey: .overrideSeverity)
     }
 
     enum CodingKeys: String, CodingKey {

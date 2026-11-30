@@ -208,16 +208,25 @@ public enum VerificationProgressStep: String, Sendable {
     case submitting
 }
 
+/// Image quality from `validate-document`.
+public enum DocumentQuality: String, Codable, Sendable, UnknownDecodable {
+    case good
+    /// Usable, with a warning to show the user.
+    case poor
+    case invalid
+    /// A quality this SDK version doesn't know.
+    case unknown
+}
+
 /// Result of `validate-document`.
 public struct DocumentValidationResult: Codable, Sendable, Equatable {
     public let valid: Bool
-    /// `good`, `poor` (warning only) or `invalid`.
-    public let quality: String
+    public let quality: DocumentQuality
     public let issues: [String]
     /// The server processed and kept the document, so submit doesn't need the image.
     public let retained: Bool
 
-    public init(valid: Bool, quality: String, issues: [String], retained: Bool) {
+    public init(valid: Bool, quality: DocumentQuality, issues: [String], retained: Bool) {
         self.valid = valid
         self.quality = quality
         self.issues = issues

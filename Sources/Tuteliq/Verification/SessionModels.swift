@@ -334,13 +334,19 @@ public struct LivenessCapture: Sendable, Equatable {
     public let depth: LivenessDepthEvidence?
     /// What each frame in ``frames`` shows, in the same order. Empty when unknown.
     public let frameKinds: [LivenessFrameKind]
+    /// Further form fields sent with the capture, for Tuteliq's verification SDK. A name the request already
+    /// uses (`liveness_token`, `selfie`, …) is never sent from here.
+    public let additionalFields: [String: String]
 
-    public init(token: String, frames: [Data], nonce: String, depth: LivenessDepthEvidence? = nil, frameKinds: [LivenessFrameKind] = []) {
+    public init(token: String, frames: [Data], nonce: String, depth: LivenessDepthEvidence? = nil, frameKinds: [LivenessFrameKind] = [],
+                additionalFields: [String: String] = [:])
+    {
         self.token = token
         self.frames = frames
         self.nonce = nonce
         self.depth = depth
         self.frameKinds = frameKinds.count == frames.count ? frameKinds : []
+        self.additionalFields = additionalFields
     }
 
     /// The frames with what each one shows.
@@ -349,10 +355,10 @@ public struct LivenessCapture: Sendable, Equatable {
     }
 }
 
-/// The token carries the signed challenge: nothing that prints or dumps a capture shows it.
+/// The token carries the signed challenge: nothing that prints or dumps a capture shows it, nor the additional fields' values.
 extension LivenessCapture: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public var description: String {
-        "LivenessCapture(nonce: \(nonce), frames: \(frames.count), frameKinds: \(frameKinds.map(\.rawValue)), depth: \(depth.map { $0.verdict.rawValue } ?? "none"), token: <redacted>)"
+        "LivenessCapture(nonce: \(nonce), frames: \(frames.count), frameKinds: \(frameKinds.map(\.rawValue)), depth: \(depth.map { $0.verdict.rawValue } ?? "none"), additionalFields: \(additionalFields.keys.sorted()), token: <redacted>)"
     }
 
     public var debugDescription: String {
@@ -360,7 +366,8 @@ extension LivenessCapture: CustomStringConvertible, CustomDebugStringConvertible
     }
 
     public var customMirror: Mirror {
-        Mirror(self, children: ["nonce": nonce, "frames": frames.count, "frameKinds": frameKinds, "depth": depth as Any, "token": "<redacted>"], displayStyle: .struct)
+        Mirror(self, children: ["nonce": nonce, "frames": frames.count, "frameKinds": frameKinds, "depth": depth as Any,
+                                "additionalFields": additionalFields.keys.sorted(), "token": "<redacted>"], displayStyle: .struct)
     }
 }
 

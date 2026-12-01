@@ -174,6 +174,7 @@ public final class VerificationSessionClient: Sendable {
             form.addField("liveness_token", liveness.token)
         }
         form.addFrameKinds(liveness)
+        form.addAdditionalFields(liveness)
         form.addContext(context)
         form.addFile("selfie", filename: "selfie.jpg", mimeType: "image/jpeg", data: jpeg)
         for frame in liveness?.frames ?? [] {
@@ -193,6 +194,7 @@ public final class VerificationSessionClient: Sendable {
             form.addField("liveness_token", token)
         }
         form.addFrameKinds(submission.liveness)
+        form.addAdditionalFields(submission.liveness)
         if let source = submission.documentCaptureSource {
             form.addField("document_capture_source", source.rawValue)
         }
@@ -379,6 +381,19 @@ struct MultipartForm {
 
     var contentType: String {
         "multipart/form-data; boundary=\(boundary)"
+    }
+
+    /// The fields the session routes read themselves: an additional field never replaces one.
+    static let reservedFields: Set<String> = [
+        "liveness_token", "liveness_frame", "liveness_frame_kinds", "capture_context", "selfie",
+        "document_type", "document_country", "document_capture_source", "id_front", "id_back", "passport", "tilt_frame_1", "tilt_frame_2",
+    ]
+
+    /// The capture's additional fields, in name order, leaving out reserved names.
+    mutating func addAdditionalFields(_ liveness: LivenessCapture?) {
+        for (name, value) in (liveness?.additionalFields ?? [:]).sorted(by: { $0.key < $1.key }) where !Self.reservedFields.contains(name) {
+            addField(name, value)
+        }
     }
 
     /// `liveness_frame_kinds`: what each `liveness_frame` shows, in upload order (JSON array).

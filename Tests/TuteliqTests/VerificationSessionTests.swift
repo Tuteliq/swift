@@ -187,6 +187,49 @@ final class SessionClientTests: XCTestCase {
         XCTAssertTrue(text.contains("name=\"liveness_frame_kinds\"\r\n\r\n[\"blink_closed\",\"blink_open\"]"), text)
     }
 
+    func testAdditionalFieldsTravelWithTheCapture() async throws {
+        var bodies: [String] = []
+        SessionMockURLProtocol.handler = { request, data in
+            bodies.append(String(decoding: data, as: UTF8.self))
+            return request.url!.path.hasSuffix("/submit")
+                ? (200, Data(#"{"ok":true,"status":"completed"}"#.utf8))
+                : (200, Data(#"{"valid":true,"face_detected":true,"assessed":true}"#.utf8))
+        }
+        let capture = LivenessCapture(token: "{}", frames: [Data("A".utf8)], nonce: "n",
+                                      additionalFields: ["extra_one": "value-1", "extra_two": "value-2"])
+        _ = try await client().validateSelfie(Data("IMG".utf8), liveness: capture)
+        _ = try await client().submit(SessionSubmission(selfie: Data("IMG".utf8), liveness: capture))
+        XCTAssertEqual(bodies.count, 2)
+        for text in bodies {
+            XCTAssertTrue(text.contains("name=\"extra_one\"\r\n\r\nvalue-1"), text)
+            XCTAssertTrue(text.contains("name=\"extra_two\"\r\n\r\nvalue-2"), text)
+            let field = try XCTUnwrap(text.range(of: "name=\"extra_one\""))
+            let file = try XCTUnwrap(text.range(of: "name=\"selfie\""))
+            XCTAssertLessThan(field.lowerBound, file.lowerBound, "fields come before the files")
+        }
+    }
+
+    func testAdditionalFieldsCannotReplaceTheCapturesOwnFields() async throws {
+        var body = Data()
+        SessionMockURLProtocol.handler = { _, data in body = data; return (200, Data(#"{"valid":true,"face_detected":true,"assessed":true}"#.utf8)) }
+        let capture = LivenessCapture(token: "{\"real\":1}", frames: [Data("A".utf8)], nonce: "n",
+                                      additionalFields: ["liveness_token": "forged", "capture_context": "{}", "selfie": "x", "extra": "kept"])
+        _ = try await client().validateSelfie(Data("IMG".utf8), liveness: capture)
+        let text = String(decoding: body, as: UTF8.self)
+        XCTAssertEqual(text.components(separatedBy: "name=\"liveness_token\"").count, 2, "one liveness_token, the capture's own")
+        XCTAssertTrue(text.contains("name=\"liveness_token\"\r\n\r\n{\"real\":1}"))
+        XCTAssertFalse(text.contains("forged"))
+        XCTAssertFalse(text.contains("name=\"capture_context\""))
+        XCTAssertTrue(text.contains("name=\"extra\"\r\n\r\nkept"))
+    }
+
+    func testACaptureNeverPrintsItsAdditionalFieldValues() {
+        let capture = LivenessCapture(token: "{}", frames: [], nonce: "n", additionalFields: ["extra": "secret-value"])
+        XCTAssertFalse(String(describing: capture).contains("secret-value"))
+        XCTAssertFalse(String(reflecting: capture).contains("secret-value"))
+        XCTAssertEqual(LivenessCapture(token: "{}", frames: [], nonce: "n").additionalFields, [:])
+    }
+
     func testMismatchedFrameKindsAreDropped() {
         let capture = LivenessCapture(token: "{}", frames: [Data("A".utf8)], nonce: "n", frameKinds: [.center, .smile])
         XCTAssertEqual(capture.frameKinds, [])

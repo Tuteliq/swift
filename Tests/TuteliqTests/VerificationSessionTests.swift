@@ -213,13 +213,14 @@ final class SessionClientTests: XCTestCase {
         var body = Data()
         SessionMockURLProtocol.handler = { _, data in body = data; return (200, Data(#"{"valid":true,"face_detected":true,"assessed":true}"#.utf8)) }
         let capture = LivenessCapture(token: "{\"real\":1}", frames: [Data("A".utf8)], nonce: "n",
-                                      additionalFields: ["liveness_token": "forged", "capture_context": "{}", "selfie": "x", "extra": "kept"])
+                                      additionalFields: ["liveness_token": "forged", "Liveness_Token": "forged-case", "CAPTURE_CONTEXT": "{}",
+                                                         "capture_context": "{}", "selfie": "x", "extra": "kept"])
         _ = try await client().validateSelfie(Data("IMG".utf8), liveness: capture)
         let text = String(decoding: body, as: UTF8.self)
         XCTAssertEqual(text.components(separatedBy: "name=\"liveness_token\"").count, 2, "one liveness_token, the capture's own")
         XCTAssertTrue(text.contains("name=\"liveness_token\"\r\n\r\n{\"real\":1}"))
-        XCTAssertFalse(text.contains("forged"))
-        XCTAssertFalse(text.contains("name=\"capture_context\""))
+        XCTAssertFalse(text.contains("forged"), "a reserved name is reserved in any case")
+        XCTAssertFalse(text.lowercased().contains("name=\"capture_context\""))
         XCTAssertTrue(text.contains("name=\"extra\"\r\n\r\nkept"))
     }
 

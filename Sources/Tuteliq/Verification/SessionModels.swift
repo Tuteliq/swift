@@ -334,8 +334,8 @@ public struct LivenessCapture: Sendable, Equatable {
     public let depth: LivenessDepthEvidence?
     /// What each frame in ``frames`` shows, in the same order. Empty when unknown.
     public let frameKinds: [LivenessFrameKind]
-    /// Further form fields sent with the capture, for Tuteliq's verification SDK. A name the request already
-    /// uses (`liveness_token`, `selfie`, …) is never sent from here.
+    /// Further form fields, forwarded as they are with `validateSelfie` and `submit`. A name the request already
+    /// uses (`liveness_token`, `selfie`, …, in any letter case) is never sent from here.
     public let additionalFields: [String: String]
 
     public init(token: String, frames: [Data], nonce: String, depth: LivenessDepthEvidence? = nil, frameKinds: [LivenessFrameKind] = [],

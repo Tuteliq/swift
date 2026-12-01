@@ -389,9 +389,11 @@ struct MultipartForm {
         "document_type", "document_country", "document_capture_source", "id_front", "id_back", "passport", "tilt_frame_1", "tilt_frame_2",
     ]
 
-    /// The capture's additional fields, in name order, leaving out reserved names.
+    /// The capture's additional fields, in name order, leaving out reserved names in any letter case.
     mutating func addAdditionalFields(_ liveness: LivenessCapture?) {
-        for (name, value) in (liveness?.additionalFields ?? [:]).sorted(by: { $0.key < $1.key }) where !Self.reservedFields.contains(name) {
+        for (name, value) in (liveness?.additionalFields ?? [:]).sorted(by: { $0.key < $1.key })
+            where !Self.reservedFields.contains(name.lowercased())
+        {
             addField(name, value)
         }
     }

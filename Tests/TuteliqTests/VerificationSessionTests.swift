@@ -403,10 +403,11 @@ final class SessionClientTests: XCTestCase {
     func testValidateChipUploadsRawFiles() async throws {
         var body = Data()
         SessionMockURLProtocol.handler = { _, data in body = data; return (200, Data(#"{"valid":true,"issues":[],"retained":true}"#.utf8)) }
-        let result = try await client().validateChip([.com: Data([0x60]), .dg1: Data([0x61]), .dg2: Data([0x75]), .sod: Data([0x77])], documentType: .passport)
+        let files = Dictionary(uniqueKeysWithValues: ChipFile.allCases.map { ($0, Data([0x60])) })
+        let result = try await client().validateChip(files, documentType: .passport)
         XCTAssertEqual(result?.retained, true)
         let text = String(decoding: body, as: UTF8.self)
-        for field in ["ef_com", "dg1", "dg2", "ef_sod"] {
+        for field in ["ef_com", "dg1", "dg2", "dg11", "dg12", "dg14", "dg15", "ef_sod"] {
             XCTAssertTrue(text.contains("name=\"\(field)\"; filename=\"\(field).bin\"\r\nContent-Type: application/octet-stream"), field)
         }
     }

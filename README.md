@@ -640,6 +640,9 @@ let chip = try await api.validateChip([.com: efCOM, .dg1: dg1, .dg14: dg14, .sod
                                       activeAuthenticationSignature: signature,   // or nil
                                       chipAuthenticationResponse: caAnswer)       // or nil
 if chip?.usableAsDocument == true { /* under .insteadOfPhoto, no document photo is needed */ }
+// Where the user stops at a required chip, say why, so your backend sees it in step_progress:
+// await api.reportProgress(.chipNotFound)     // no chip found on the document
+// await api.reportProgress(.chipCheckFailed)  // the check could not complete (offline, a dropped connection)
 
 // Liveness: fetch a signed challenge (on the server's clock), run your own detection, then build the token.
 var token = try await api.startLiveness()

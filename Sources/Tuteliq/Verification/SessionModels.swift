@@ -201,6 +201,10 @@ public enum VerificationProgressStep: String, Sendable {
     case documentFrontValidated = "document_front_validated"
     case documentBackValidated = "document_back_validated"
     case documentChip = "document_chip"
+    /// No chip was found where the session requires one: the user stopped here.
+    case chipNotFound = "chip_not_found"
+    /// The chip check could not complete on the device's side (offline, a dropped connection).
+    case chipCheckFailed = "chip_check_failed"
     case liveness
     case livenessDone = "liveness_done"
     case selfie

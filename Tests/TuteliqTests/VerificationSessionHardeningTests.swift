@@ -260,6 +260,17 @@ final class SessionClientCoverageTests: XCTestCase {
         XCTAssertEqual(try JSONSerialization.jsonObject(with: body) as? [String: String], ["step": VerificationProgressStep.connected.rawValue])
     }
 
+    func testReportProgressSendsTheChipStepsTheAPIDocuments() async throws {
+        var bodies: [Data] = []
+        SessionMockURLProtocol.handler = { _, body in bodies.append(body); return (200, Data()) }
+        try await client().reportProgress(.chipNotFound)
+        try await client().reportProgress(.chipCheckFailed)
+        XCTAssertEqual(try bodies.map { try JSONSerialization.jsonObject(with: $0) as? [String: String] }, [
+            ["step": "chip_not_found"],
+            ["step": "chip_check_failed"],
+        ])
+    }
+
     func testStartLivenessFetchesTheChallengeAndTheServersClock() async throws {
         let serverNow = Date().addingTimeInterval(-30)
         let formatter = DateFormatter()

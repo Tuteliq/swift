@@ -1015,8 +1015,9 @@ final class TuteliqTests: XCTestCase {
         ))
 
         let context = body["context"] as? [String: Any]
-        for key in ["child_age_source", "participant_age", "participant_age_source",
-                    "first_contact_at", "first_contact_elapsed_seconds"] {
+        let absentKeys = ["child_age_source", "participant_age", "participant_age_source",
+                          "first_contact_at", "first_contact_elapsed_seconds"]
+        for key in absentKeys {
             XCTAssertNil(context?[key], key)
         }
         let message = (body["messages"] as? [[String: Any]])?.first
@@ -1062,8 +1063,9 @@ final class TuteliqTests: XCTestCase {
 
         let plain = items?.last?["data"] as? [String: Any]
         let plainContext = plain?["context"] as? [String: Any]
-        for key in ["child_age", "child_age_source", "participant_age", "participant_age_source",
-                    "first_contact_at", "first_contact_elapsed_seconds"] {
+        let plainAbsentKeys = ["child_age", "child_age_source", "participant_age", "participant_age_source",
+                               "first_contact_at", "first_contact_elapsed_seconds"]
+        for key in plainAbsentKeys {
             XCTAssertNil(plainContext?[key], key)
         }
         let plainMessage = (plain?["messages"] as? [[String: Any]])?.first

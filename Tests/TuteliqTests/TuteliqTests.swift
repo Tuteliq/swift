@@ -956,6 +956,126 @@ final class TuteliqTests: XCTestCase {
         XCTAssertEqual(result.results.first?.creditsUsed, 1)
     }
 
+    // MARK: - Grooming age sources and first contact
+
+    private static let groomingResponse: [String: Any] = [
+        "grooming_risk": "none", "confidence": 0.1, "flags": [] as [String],
+        "risk_score": 0.0, "recommended_action": "none", "rationale": "OK",
+    ]
+
+    /// 2026-12-22T10:00:00Z
+    private static let firstContactDate = Date(timeIntervalSince1970: 1_797_933_600)
+
+    private func sentGroomingBody(_ input: DetectGroomingInput) async throws -> [String: Any] {
+        var body: [String: Any] = [:]
+        let client = try capturingClient(response: Self.groomingResponse) { body = $0 }
+        _ = try await client.detectGrooming(input)
+        return body
+    }
+
+    func testGroomingSendsTheAgeSourcesAndTheFirstContactTime() async throws {
+        let body = try await sentGroomingBody(DetectGroomingInput(
+            messages: [GroomingMessage(
+                role: .adult, content: "hi",
+                timestamp: Self.firstContactDate.addingTimeInterval(3600),
+                senderAge: 34, senderAgeSource: .selfDeclared
+            )],
+            childAge: 12, childAgeSource: .verified,
+            participantAge: 34, participantAgeSource: .estimated,
+            firstContact: .at(Self.firstContactDate)
+        ))
+
+        let context = body["context"] as? [String: Any]
+        XCTAssertEqual(context?["child_age_source"] as? String, "verified")
+        XCTAssertEqual(context?["participant_age"] as? Int, 34)
+        XCTAssertEqual(context?["participant_age_source"] as? String, "estimated")
+        XCTAssertEqual(context?["first_contact_at"] as? String, "2026-12-22T10:00:00Z")
+        XCTAssertNil(context?["first_contact_elapsed_seconds"])
+        let message = (body["messages"] as? [[String: Any]])?.first
+        XCTAssertEqual(message?["sender_age"] as? Int, 34)
+        XCTAssertEqual(message?["sender_age_source"] as? String, "self_declared")
+        XCTAssertEqual(message?["timestamp"] as? String, "2026-12-22T11:00:00Z")
+    }
+
+    func testGroomingSendsTheElapsedTimeSinceFirstContact() async throws {
+        let body = try await sentGroomingBody(DetectGroomingInput(
+            messages: [GroomingMessage(role: .adult, content: "hi")],
+            firstContact: .elapsedSeconds(86400)
+        ))
+
+        let context = body["context"] as? [String: Any]
+        XCTAssertEqual(context?["first_contact_elapsed_seconds"] as? Double, 86400)
+        XCTAssertNil(context?["first_contact_at"])
+    }
+
+    func testGroomingOmitsTheAgeSourcesAndTimesWhenNotSet() async throws {
+        let body = try await sentGroomingBody(DetectGroomingInput(
+            messages: [GroomingMessage(role: .adult, content: "hi", senderAge: 34)],
+            childAge: 12
+        ))
+
+        let context = body["context"] as? [String: Any]
+        let absentKeys = ["child_age_source", "participant_age", "participant_age_source",
+                          "first_contact_at", "first_contact_elapsed_seconds"]
+        for key in absentKeys {
+            XCTAssertNil(context?[key], key)
+        }
+        let message = (body["messages"] as? [[String: Any]])?.first
+        XCTAssertNil(message?["sender_age_source"])
+        XCTAssertNil(message?["timestamp"])
+    }
+
+    func testABatchGroomingItemSendsTheAgeSourcesAndTheFirstContact() async throws {
+        var body: [String: Any] = [:]
+        let client = try capturingClient(response: [
+            "results": [] as [Any],
+            "summary": ["total": 0, "successful": 0, "failed": 0, "processingTimeMs": 1],
+        ]) { body = $0 }
+
+        _ = try await client.batchAnalyze(BatchAnalyzeInput(items: [
+            .grooming(
+                id: "a",
+                messages: [GroomingMessage(
+                    role: .adult, content: "hi", timestamp: Self.firstContactDate,
+                    senderAge: 34, senderAgeSource: .verified
+                )],
+                childAge: 12, childAgeSource: .estimated,
+                participantAge: 34, participantAgeSource: .unknown,
+                firstContact: .at(Self.firstContactDate)
+            ),
+            .grooming(id: "b", messages: [GroomingMessage(role: .adult, content: "hi")]),
+        ]))
+
+        let items = body["items"] as? [[String: Any]]
+        let data = items?.first?["data"] as? [String: Any]
+        let context = data?["context"] as? [String: Any]
+        XCTAssertEqual(context?["child_age"] as? Int, 12)
+        XCTAssertEqual(context?["child_age_source"] as? String, "estimated")
+        XCTAssertEqual(context?["participant_age"] as? Int, 34)
+        XCTAssertEqual(context?["participant_age_source"] as? String, "unknown")
+        XCTAssertEqual(context?["first_contact_at"] as? String, "2026-12-22T10:00:00Z")
+        let message = (data?["messages"] as? [[String: Any]])?.first
+        XCTAssertEqual(message?["sender_role"] as? String, "adult")
+        XCTAssertEqual(message?["text"] as? String, "hi")
+        XCTAssertEqual(message?["sender_age"] as? Int, 34)
+        XCTAssertEqual(message?["sender_age_source"] as? String, "verified")
+        XCTAssertEqual(message?["timestamp"] as? String, "2026-12-22T10:00:00Z")
+
+        let plain = items?.last?["data"] as? [String: Any]
+        let plainContext = plain?["context"] as? [String: Any]
+        let plainAbsentKeys = ["child_age", "child_age_source", "participant_age", "participant_age_source",
+                               "first_contact_at", "first_contact_elapsed_seconds"]
+        for key in plainAbsentKeys {
+            XCTAssertNil(plainContext?[key], key)
+        }
+        let plainMessage = (plain?["messages"] as? [[String: Any]])?.first
+        XCTAssertEqual(plainMessage?.keys.sorted(), ["sender_role", "text"])
+    }
+
+    func testAgeSourceWireValues() {
+        XCTAssertEqual(AgeSource.allCases.map(\.rawValue), ["verified", "estimated", "self_declared", "unknown"])
+    }
+
     func testUsageQuotaDecodesCamelCaseWireShape() async throws {
         let client = try makeClient { _ in
             self.mockResponse(json: [

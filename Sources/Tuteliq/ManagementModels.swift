@@ -40,7 +40,16 @@ public enum BatchTextType: String, Codable, Sendable {
 /// ```
 public enum BatchItem: Sendable {
     case bullying(id: String, text: String, context: AnalysisContext? = nil)
-    case grooming(id: String, messages: [GroomingMessage], context: AnalysisContext? = nil, childAge: Int? = nil)
+    case grooming(
+        id: String,
+        messages: [GroomingMessage],
+        context: AnalysisContext? = nil,
+        childAge: Int? = nil,
+        childAgeSource: AgeSource? = nil,
+        participantAge: Int? = nil,
+        participantAgeSource: AgeSource? = nil,
+        firstContact: FirstContact? = nil
+    )
     case unsafe (id: String, text: String, context: AnalysisContext? = nil)
     case emotions(id: String, messages: [EmotionMessage], context: AnalysisContext? = nil)
     /// Any text-based type, including the fraud and safety-extended detectors.
@@ -48,7 +57,7 @@ public enum BatchItem: Sendable {
 
     var id: String {
         switch self {
-        case let .bullying(id, _, _), let .grooming(id, _, _, _), let .unsafe (id, _, _),
+        case let .bullying(id, _, _), let .grooming(id, _, _, _, _, _, _, _), let .unsafe (id, _, _),
              let .emotions(id, _, _), let .text(id, _, _, _):
             return id
         }

@@ -54,6 +54,8 @@ struct GroomingMessagePayload: Encodable {
     let senderRole: String
     let text: String
     var senderAge: Int?
+    var senderAgeSource: String?
+    var timestamp: String?
 }
 
 /// Emotion analysis request body.
@@ -179,7 +181,11 @@ struct ContextPayload: Encodable {
     var country: String?
     var priorMessages: [PriorMessage]?
     var childAge: Int?
+    var childAgeSource: String?
     var participantAge: Int?
+    var participantAgeSource: String?
+    var firstContactAt: String?
+    var firstContactElapsedSeconds: Double?
 }
 
 /// Batch analysis request body.
@@ -197,6 +203,8 @@ struct BatchItemPayload: Encodable {
 struct BatchItemData: Encodable {
     var text: String?
     var messages: [[String: String]]?
+    /// Sent as `messages` on a grooming item.
+    var groomingMessages: [GroomingMessagePayload]?
     var context: ContextPayload?
 
     func encode(to encoder: Encoder) throws {
@@ -206,6 +214,9 @@ struct BatchItemData: Encodable {
         }
         if let messages = messages {
             try container.encode(messages, forKey: .messages)
+        }
+        if let groomingMessages = groomingMessages {
+            try container.encode(groomingMessages, forKey: .messages)
         }
         if let context = context {
             try container.encode(context, forKey: .context)

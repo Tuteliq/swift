@@ -190,7 +190,7 @@ All methods are `async throws` and the client is safe to share across tasks.
 ### Branching on Results
 
 Every detection result carries `recommendedAction`, an enum ordered weakest to strongest:
-`.none` → `.monitor` → `.flagForReview` → `.block` → `.immediateIntervention`.
+`.none` → `.monitor` → `.flagForReview` (and `.supportiveOutreach`, the same rung) → `.block` → `.immediateIntervention`.
 
 ```swift
 let result = try await tuteliq.detectBullying(content: message)
@@ -199,12 +199,15 @@ switch result.recommendedAction {
 case .immediateIntervention: escalate()
 case .block: hide(message)
 case .flagForReview: queueForModerator(message)
+case .supportiveOutreach: offerSupport(message)
 case .monitor, .none: break
 }
 
 // Or simply:
 if result.recommendedAction.isActionable { /* .flagForReview or stronger */ }
 ```
+
+**Support lane.** Set `supportiveOutreach: true` on a detection input (bullying, unsafe, grooming, the other detectors, `analyseMulti`) and a disclosure of a harm happening now, someone telling of it and asking for help, comes back as `.supportiveOutreach` instead of `.flagForReview`: a person should respond with support, not enforcement. It ranks with `.flagForReview` and is actionable. When results are combined, `.flagForReview` wins a tie, so a case another result asks to review is never routed to the support lane. 4.2.0 adds this case: a `switch` with no `default` needs a `case .supportiveOutreach:`.
 
 Branch on `recommendedAction`, not on `isBullying` / `unsafe` / `groomingRisk == .low`: those fire on monitor-only signals and will over-alert. `actionDetail` is human-readable text for a moderator UI; don't branch on it.
 

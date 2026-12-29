@@ -187,14 +187,14 @@ public final class Tuteliq: @unchecked Sendable {
     /// - Throws: ``TuteliqError`` on failure.
     public func detectGrooming(_ input: DetectGroomingInput) async throws -> GroomingResult {
         try validateMessages(input.messages)
-        var ctx = contextPayload(input.context)
-        ctx.childAge = input.childAge
-        ctx.participantAge = input.participantAge
         let body = GroomingRequest(
-            messages: input.messages.map {
-                GroomingMessagePayload(senderRole: $0.role.rawValue, text: $0.content, senderAge: $0.senderAge)
-            },
-            context: ctx,
+            messages: Self.groomingMessagePayloads(input.messages),
+            context: groomingContextPayload(
+                input.context,
+                childAge: input.childAge, childAgeSource: input.childAgeSource,
+                participantAge: input.participantAge, participantAgeSource: input.participantAgeSource,
+                firstContact: input.firstContact
+            ),
             externalId: input.externalId,
             customerId: input.customerId,
             metadata: input.metadata,
@@ -1656,6 +1656,42 @@ public final class Tuteliq: @unchecked Sendable {
         )
     }
 
+    private func groomingContextPayload(
+        _ context: AnalysisContext?,
+        childAge: Int?, childAgeSource: AgeSource?,
+        participantAge: Int?, participantAgeSource: AgeSource?,
+        firstContact: FirstContact?
+    ) -> ContextPayload {
+        var ctx = contextPayload(context)
+        ctx.childAge = childAge
+        ctx.childAgeSource = childAgeSource?.rawValue
+        ctx.participantAge = participantAge
+        ctx.participantAgeSource = participantAgeSource?.rawValue
+        switch firstContact {
+        case let .at(date): ctx.firstContactAt = Self.instant(date)
+        case let .elapsedSeconds(seconds): ctx.firstContactElapsedSeconds = seconds
+        case nil: break
+        }
+        return ctx
+    }
+
+    private static func groomingMessagePayloads(_ messages: [GroomingMessage]) -> [GroomingMessagePayload] {
+        messages.map {
+            GroomingMessagePayload(
+                senderRole: $0.role.rawValue,
+                text: $0.content,
+                senderAge: $0.senderAge,
+                senderAgeSource: $0.senderAgeSource?.rawValue,
+                timestamp: $0.timestamp.map(instant)
+            )
+        }
+    }
+
+    /// A date and time with its time zone, as the API reads one: `2026-12-22T10:00:00Z`.
+    static func instant(_ date: Date) -> String {
+        date.formatted(.iso8601)
+    }
+
     private func buildDetectionRequest(_ input: DetectionInput) throws -> DetectionRequest {
         try validateContent(input.content)
         // `includeEvidence` is forwarded on true AND false, and omitted only when
@@ -1788,14 +1824,17 @@ public final class Tuteliq: @unchecked Sendable {
                 id: id, type: "bullying",
                 data: BatchItemData(text: text, context: contextPayload(context))
             )
-        case let .grooming(id, messages, context, childAge):
-            var ctx = contextPayload(context)
-            ctx.childAge = childAge
+        case let .grooming(id, messages, context, childAge, childAgeSource, participantAge, participantAgeSource, firstContact):
             return BatchItemPayload(
                 id: id, type: "grooming",
                 data: BatchItemData(
-                    messages: messages.map { ["sender_role": $0.role.rawValue, "text": $0.content] },
-                    context: ctx
+                    groomingMessages: Self.groomingMessagePayloads(messages),
+                    context: groomingContextPayload(
+                        context,
+                        childAge: childAge, childAgeSource: childAgeSource,
+                        participantAge: participantAge, participantAgeSource: participantAgeSource,
+                        firstContact: firstContact
+                    )
                 )
             )
         case let .text(id, type, text, context):

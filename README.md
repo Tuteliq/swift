@@ -316,6 +316,12 @@ for m in result.messageAnalysis ?? [] {
 }
 ```
 
+**How each age is known.** `childAgeSource`, `participantAgeSource` and, per message, `senderAgeSource` say whether that age is `.verified`, `.estimated`, `.selfDeclared` or `.unknown`. Send a source only with its age. Only a verified adult age, or one sent with no source, is taken as showing that the person is an adult.
+
+**First contact.** `firstContact: .at(date)` or `.elapsedSeconds(seconds)` says when the participants first made contact. Message `timestamp`s are read with it. It never lowers an alert; leave it out and nothing changes.
+
+The same fields are on `BatchItem.grooming`. A pattern that binds its values needs the new elements: `case let .grooming(id, messages, context, childAge, childAgeSource, participantAge, participantAgeSource, firstContact)`.
+
 For conversations longer than ~20–30 turns, send them in windows and thread `continuationToken` between calls.
 
 #### `detectUnsafe`

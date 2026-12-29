@@ -49,6 +49,20 @@ public enum MessageRole: String, Codable, Sendable {
     case unknown
 }
 
+/// How a declared age is known.
+///
+/// Only an age of 18 or more that is `.verified`, or sent with no source, is
+/// taken as showing that the person is an adult. An estimated, self-declared or
+/// unknown age of 18 or more is not: the conversation is analysed as if that
+/// age had not been sent. An age under 18 is always used. Send a source only
+/// with the age it describes.
+public enum AgeSource: String, Codable, Sendable, CaseIterable {
+    case verified
+    case estimated
+    case selfDeclared = "self_declared"
+    case unknown
+}
+
 /// Analysis types for batch and quick analysis.
 public enum AnalysisType: String, Codable, Sendable {
     case bullying

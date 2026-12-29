@@ -317,16 +317,26 @@ public struct GroomingMessage: Codable, Sendable {
     public var role: MessageRole
     /// Message text content.
     public var content: String
-    /// Optional timestamp.
+    /// Optional time this message was sent, sent with its time zone. Read only with a ``FirstContact``,
+    /// to measure the time from first contact to the latest message.
     public var timestamp: Date?
     /// Age of THIS message's sender, so age asymmetry is reasoned per turn rather than inferred from `role`.
     public var senderAge: Int?
+    /// How `senderAge` is known. Send only with `senderAge`.
+    public var senderAgeSource: AgeSource?
 
-    public init(role: MessageRole, content: String, timestamp: Date? = nil, senderAge: Int? = nil) {
+    public init(
+        role: MessageRole,
+        content: String,
+        timestamp: Date? = nil,
+        senderAge: Int? = nil,
+        senderAgeSource: AgeSource? = nil
+    ) {
         self.role = role
         self.content = content
         self.timestamp = timestamp
         self.senderAge = senderAge
+        self.senderAgeSource = senderAgeSource
     }
 
     enum CodingKeys: String, CodingKey {
@@ -334,7 +344,20 @@ public struct GroomingMessage: Codable, Sendable {
         case content = "text"
         case timestamp
         case senderAge = "sender_age"
+        case senderAgeSource = "sender_age_source"
     }
+}
+
+/// When the participants of a grooming conversation first made contact.
+///
+/// A recent first contact keeps an alert from being lowered on the grounds that
+/// the people seem to know each other already. It never lowers anything; leave
+/// it out and nothing changes.
+public enum FirstContact: Sendable, Equatable {
+    /// The date and time of first contact.
+    case at(Date)
+    /// The seconds from first contact to the last message in the request.
+    case elapsedSeconds(TimeInterval)
 }
 
 /// Input for grooming detection.
@@ -343,8 +366,15 @@ public struct DetectGroomingInput: Sendable {
     public var messages: [GroomingMessage]
     /// Age of the child participant.
     public var childAge: Int?
+    /// How `childAge` is known. Send only with `childAge`.
+    public var childAgeSource: AgeSource?
     /// Age of the non-minor participant, when known (e.g. on age-verified platforms).
     public var participantAge: Int?
+    /// How `participantAge` is known. Send only with `participantAge`. An unproven adult
+    /// `participantAge` is still used to read the age gap.
+    public var participantAgeSource: AgeSource?
+    /// When the participants first made contact.
+    public var firstContact: FirstContact?
     /// Optional analysis context.
     public var context: AnalysisContext?
     /// Your external correlation ID.
@@ -367,7 +397,10 @@ public struct DetectGroomingInput: Sendable {
     public init(
         messages: [GroomingMessage],
         childAge: Int? = nil,
+        childAgeSource: AgeSource? = nil,
         participantAge: Int? = nil,
+        participantAgeSource: AgeSource? = nil,
+        firstContact: FirstContact? = nil,
         context: AnalysisContext? = nil,
         externalId: String? = nil,
         customerId: String? = nil,
@@ -380,7 +413,10 @@ public struct DetectGroomingInput: Sendable {
     ) {
         self.messages = messages
         self.childAge = childAge
+        self.childAgeSource = childAgeSource
         self.participantAge = participantAge
+        self.participantAgeSource = participantAgeSource
+        self.firstContact = firstContact
         self.context = context
         self.externalId = externalId
         self.customerId = customerId

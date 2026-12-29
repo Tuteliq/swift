@@ -789,7 +789,9 @@ final class TuteliqTests: XCTestCase {
     func testSupportiveOutreachIsSentOnlyWhenTrue() async throws {
         var bodies: [[String: Any]] = []
         let client = try capturingClient(response: Self.benignBullying) { bodies.append($0) }
-        func sentOption() -> Bool? { (bodies.last?["options"] as? [String: Any])?["supportive_outreach"] as? Bool }
+        func sentOption() -> Bool? {
+            (bodies.last?["options"] as? [String: Any])?["supportive_outreach"] as? Bool
+        }
 
         _ = try? await client.detectBullying(DetectBullyingInput(content: "hi", supportiveOutreach: true))
         XCTAssertEqual(sentOption(), true, "bullying")

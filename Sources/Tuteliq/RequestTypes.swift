@@ -16,11 +16,13 @@ struct DetectionOptions: Encodable {
     var verdictOnly: Bool?
     var flagProfanity: Bool?
     var flagRiskTerms: Bool?
+    /// Sent only as `true`: the opt-in to the support lane.
+    var supportiveOutreach: Bool?
 
     /// `nil` when nothing is set, so the request omits `options` entirely.
     var nilIfEmpty: DetectionOptions? {
         supportThreshold == nil && includeEvidence == nil && verdictOnly == nil
-            && flagProfanity == nil && flagRiskTerms == nil ? nil : self
+            && flagProfanity == nil && flagRiskTerms == nil && supportiveOutreach == nil ? nil : self
     }
 }
 

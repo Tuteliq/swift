@@ -95,6 +95,9 @@ public enum ContentSeverity: String, Codable, Sendable, UnknownDecodable {
 /// - `flagForReview`: queue for a moderator
 /// - `block`: withhold or limit the content
 /// - `immediateIntervention`: crisis path
+/// - `supportiveOutreach`, only for a request that set `supportiveOutreach`: a
+///   disclosure of a harm happening now, in place of `flagForReview`. A person
+///   should respond with support, not enforcement. It ranks with `flagForReview`.
 ///
 /// Decoding maps the spellings older API versions used (`no_action`,
 /// `flag_for_moderator`) onto their current rungs. A value this SDK does not
@@ -106,6 +109,7 @@ public enum RecommendedAction: String, Codable, Sendable, CaseIterable, Comparab
     case flagForReview = "flag_for_review"
     case block
     case immediateIntervention = "immediate_intervention"
+    case supportiveOutreach = "supportive_outreach"
 
     private var rank: Int {
         switch self {
@@ -114,6 +118,8 @@ public enum RecommendedAction: String, Codable, Sendable, CaseIterable, Comparab
         case .flagForReview: return 2
         case .block: return 3
         case .immediateIntervention: return 4
+        // A person should still respond, with support rather than enforcement.
+        case .supportiveOutreach: return 2
         }
     }
 
@@ -144,8 +150,13 @@ public enum RecommendedAction: String, Codable, Sendable, CaseIterable, Comparab
     }
 
     /// The strongest of the given actions (`nil`s skipped), or `.none` when there are none.
+    ///
+    /// On a tie with `supportiveOutreach`, `flagForReview` wins: another result
+    /// asking for review must not be routed to the support lane.
     public static func strongest(_ actions: [RecommendedAction?]) -> RecommendedAction {
-        actions.compactMap { $0 }.max() ?? .none
+        actions.compactMap { $0 }.reduce(RecommendedAction.none) { best, action in
+            action.rank > best.rank || (action.rank == best.rank && action == .flagForReview) ? action : best
+        }
     }
 }
 

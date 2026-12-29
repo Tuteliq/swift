@@ -208,6 +208,10 @@ public struct DetectBullyingInput: Sendable {
     /// Per-call override of the account's incident logging. `false` suppresses
     /// persistence (e.g. test traffic); `nil` uses the account default.
     public var incidentModerationEnabled: Bool?
+    /// Opt in to the support lane. When true, a disclosure of a harm happening now
+    /// (someone telling of it and asking for help) comes back as
+    /// `.supportiveOutreach` instead of `.flagForReview`. Sent only when true.
+    public var supportiveOutreach: Bool
 
     public init(
         content: String,
@@ -221,7 +225,8 @@ public struct DetectBullyingInput: Sendable {
         resetConversation: Bool = false,
         flagProfanity: Bool? = nil,
         flagRiskTerms: Bool? = nil,
-        incidentModerationEnabled: Bool? = nil
+        incidentModerationEnabled: Bool? = nil,
+        supportiveOutreach: Bool = false
     ) {
         self.content = content
         self.context = context
@@ -235,6 +240,7 @@ public struct DetectBullyingInput: Sendable {
         self.flagProfanity = flagProfanity
         self.flagRiskTerms = flagRiskTerms
         self.incidentModerationEnabled = incidentModerationEnabled
+        self.supportiveOutreach = supportiveOutreach
     }
 }
 
@@ -363,6 +369,10 @@ public struct DetectGroomingInput: Sendable {
     public var resetConversation: Bool
     /// Per-call override of the account's incident logging; `nil` uses the account default.
     public var incidentModerationEnabled: Bool?
+    /// Opt in to the support lane. When true, a disclosure of a harm happening now
+    /// (someone telling of it and asking for help) comes back as
+    /// `.supportiveOutreach` instead of `.flagForReview`. Sent only when true.
+    public var supportiveOutreach: Bool
 
     public init(
         messages: [GroomingMessage],
@@ -376,7 +386,8 @@ public struct DetectGroomingInput: Sendable {
         verdictOnly: Bool = false,
         continuationToken: String? = nil,
         resetConversation: Bool = false,
-        incidentModerationEnabled: Bool? = nil
+        incidentModerationEnabled: Bool? = nil,
+        supportiveOutreach: Bool = false
     ) {
         self.messages = messages
         self.childAge = childAge
@@ -390,6 +401,7 @@ public struct DetectGroomingInput: Sendable {
         self.continuationToken = continuationToken
         self.resetConversation = resetConversation
         self.incidentModerationEnabled = incidentModerationEnabled
+        self.supportiveOutreach = supportiveOutreach
     }
 }
 
@@ -489,6 +501,10 @@ public struct DetectUnsafeInput: Sendable {
     public var flagRiskTerms: Bool?
     /// Per-call override of the account's incident logging; `nil` uses the account default.
     public var incidentModerationEnabled: Bool?
+    /// Opt in to the support lane. When true, a disclosure of a harm happening now
+    /// (someone telling of it and asking for help) comes back as
+    /// `.supportiveOutreach` instead of `.flagForReview`. Sent only when true.
+    public var supportiveOutreach: Bool
 
     public init(
         content: String,
@@ -502,7 +518,8 @@ public struct DetectUnsafeInput: Sendable {
         resetConversation: Bool = false,
         flagProfanity: Bool? = nil,
         flagRiskTerms: Bool? = nil,
-        incidentModerationEnabled: Bool? = nil
+        incidentModerationEnabled: Bool? = nil,
+        supportiveOutreach: Bool = false
     ) {
         self.content = content
         self.context = context
@@ -516,6 +533,7 @@ public struct DetectUnsafeInput: Sendable {
         self.flagProfanity = flagProfanity
         self.flagRiskTerms = flagRiskTerms
         self.incidentModerationEnabled = incidentModerationEnabled
+        self.supportiveOutreach = supportiveOutreach
     }
 }
 
@@ -1224,6 +1242,10 @@ public struct DetectionInput: Sendable {
     public var resetConversation: Bool
     /// Per-call override of the account's incident logging; `nil` uses the account default.
     public var incidentModerationEnabled: Bool?
+    /// Opt in to the support lane. When true, a disclosure of a harm happening now
+    /// (someone telling of it and asking for help) comes back as
+    /// `.supportiveOutreach` instead of `.flagForReview`. Sent only when true.
+    public var supportiveOutreach: Bool
 
     public init(
         content: String,
@@ -1236,7 +1258,8 @@ public struct DetectionInput: Sendable {
         verdictOnly: Bool = false,
         continuationToken: String? = nil,
         resetConversation: Bool = false,
-        incidentModerationEnabled: Bool? = nil
+        incidentModerationEnabled: Bool? = nil,
+        supportiveOutreach: Bool = false
     ) {
         self.content = content
         self.context = context
@@ -1249,6 +1272,7 @@ public struct DetectionInput: Sendable {
         self.continuationToken = continuationToken
         self.resetConversation = resetConversation
         self.incidentModerationEnabled = incidentModerationEnabled
+        self.supportiveOutreach = supportiveOutreach
     }
 }
 
@@ -1380,6 +1404,10 @@ public struct AnalyseMultiInput: Sendable {
     public var verdictOnly: Bool
     /// Per-call override of the account's incident logging; `nil` uses the account default.
     public var incidentModerationEnabled: Bool?
+    /// Opt in to the support lane. When true, a disclosure of a harm happening now
+    /// (someone telling of it and asking for help) comes back as
+    /// `.supportiveOutreach` instead of `.flagForReview`. Sent only when true.
+    public var supportiveOutreach: Bool
 
     public init(
         content: String,
@@ -1391,7 +1419,8 @@ public struct AnalyseMultiInput: Sendable {
         metadata: [String: Any]? = nil,
         supportThreshold: SupportThreshold? = nil,
         verdictOnly: Bool = false,
-        incidentModerationEnabled: Bool? = nil
+        incidentModerationEnabled: Bool? = nil,
+        supportiveOutreach: Bool = false
     ) {
         self.content = content
         self.detections = detections
@@ -1403,6 +1432,7 @@ public struct AnalyseMultiInput: Sendable {
         self.supportThreshold = supportThreshold
         self.verdictOnly = verdictOnly
         self.incidentModerationEnabled = incidentModerationEnabled
+        self.supportiveOutreach = supportiveOutreach
     }
 }
 

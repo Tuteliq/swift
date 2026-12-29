@@ -164,7 +164,8 @@ public final class Tuteliq: @unchecked Sendable {
                 supportThreshold: input.supportThreshold?.rawValue,
                 verdictOnly: input.verdictOnly ? true : nil,
                 flagProfanity: input.flagProfanity,
-                flagRiskTerms: input.flagRiskTerms
+                flagRiskTerms: input.flagRiskTerms,
+                supportiveOutreach: input.supportiveOutreach ? true : nil
             ).nilIfEmpty
         )
         return try await request(method: "POST", path: "/api/v1/safety/bullying", body: body)
@@ -203,7 +204,8 @@ public final class Tuteliq: @unchecked Sendable {
             resetConversation: input.resetConversation ? true : nil,
             options: DetectionOptions(
                 supportThreshold: input.supportThreshold?.rawValue,
-                verdictOnly: input.verdictOnly ? true : nil
+                verdictOnly: input.verdictOnly ? true : nil,
+                supportiveOutreach: input.supportiveOutreach ? true : nil
             ).nilIfEmpty
         )
         return try await request(method: "POST", path: "/api/v1/safety/grooming", body: body)
@@ -233,7 +235,8 @@ public final class Tuteliq: @unchecked Sendable {
                 supportThreshold: input.supportThreshold?.rawValue,
                 verdictOnly: input.verdictOnly ? true : nil,
                 flagProfanity: input.flagProfanity,
-                flagRiskTerms: input.flagRiskTerms
+                flagRiskTerms: input.flagRiskTerms,
+                supportiveOutreach: input.supportiveOutreach ? true : nil
             ).nilIfEmpty
         )
         return try await request(method: "POST", path: "/api/v1/safety/unsafe", body: body)
@@ -927,7 +930,8 @@ public final class Tuteliq: @unchecked Sendable {
                 // Passed through unchanged: the API defaults evidence on, so
                 // an explicit false must reach it.
                 includeEvidence: input.includeEvidence,
-                verdictOnly: input.verdictOnly ? true : nil
+                verdictOnly: input.verdictOnly ? true : nil,
+                supportiveOutreach: input.supportiveOutreach ? true : nil
             ).nilIfEmpty,
             externalId: input.externalId,
             customerId: input.customerId,
@@ -1673,7 +1677,8 @@ public final class Tuteliq: @unchecked Sendable {
             options: DetectionOptions(
                 supportThreshold: input.supportThreshold?.rawValue,
                 includeEvidence: input.includeEvidence,
-                verdictOnly: input.verdictOnly ? true : nil
+                verdictOnly: input.verdictOnly ? true : nil,
+                supportiveOutreach: input.supportiveOutreach ? true : nil
             ).nilIfEmpty
         )
     }

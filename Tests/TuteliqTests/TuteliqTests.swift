@@ -177,6 +177,22 @@ final class TuteliqTests: XCTestCase {
         XCTAssertTrue(RecommendedAction.immediateIntervention.isActionable)
     }
 
+    func testSupportiveOutreachDecodesAndRanksWithReview() throws {
+        let decoded = try JSONDecoder().decode(RecommendedAction.self, from: Data("\"supportive_outreach\"".utf8))
+        XCTAssertEqual(decoded, .supportiveOutreach)
+        XCTAssertTrue(RecommendedAction.supportiveOutreach.isActionable)
+        XCTAssertTrue(RecommendedAction.supportiveOutreach > .monitor)
+        XCTAssertTrue(RecommendedAction.supportiveOutreach < .block)
+        XCTAssertEqual(RecommendedAction.strongest([.monitor, .supportiveOutreach]), .supportiveOutreach)
+        XCTAssertEqual(RecommendedAction.strongest([.supportiveOutreach, .block]), .block)
+    }
+
+    func testReviewWinsATieWithSupportiveOutreach() {
+        // Another result asking for review must not be routed to the support lane.
+        XCTAssertEqual(RecommendedAction.strongest([.supportiveOutreach, .flagForReview]), .flagForReview)
+        XCTAssertEqual(RecommendedAction.strongest([.flagForReview, .supportiveOutreach]), .flagForReview)
+    }
+
     func testWebhookEventTypeEnum() {
         XCTAssertEqual(WebhookEventType.incidentCritical.rawValue, "incident.critical")
         XCTAssertEqual(WebhookEventType.groomingDetected.rawValue, "grooming.detected")
@@ -769,6 +785,41 @@ final class TuteliqTests: XCTestCase {
     }
 
     // MARK: - Request Body Shapes
+
+    func testSupportiveOutreachIsSentOnlyWhenTrue() async throws {
+        var bodies: [[String: Any]] = []
+        let client = try capturingClient(response: Self.benignBullying) { bodies.append($0) }
+        func sentOption() -> Bool? { (bodies.last?["options"] as? [String: Any])?["supportive_outreach"] as? Bool }
+
+        _ = try? await client.detectBullying(DetectBullyingInput(content: "hi", supportiveOutreach: true))
+        XCTAssertEqual(sentOption(), true, "bullying")
+        _ = try? await client.detectUnsafe(DetectUnsafeInput(content: "hi", supportiveOutreach: true))
+        XCTAssertEqual(sentOption(), true, "unsafe")
+        _ = try? await client.detectGrooming(DetectGroomingInput(messages: [GroomingMessage(role: .child, content: "hi")], supportiveOutreach: true))
+        XCTAssertEqual(sentOption(), true, "grooming")
+        _ = try? await client.detectRomanceScam(DetectionInput(content: "hi", supportiveOutreach: true))
+        XCTAssertEqual(sentOption(), true, "a detector on the shared detection input")
+        _ = try? await client.analyseMulti(AnalyseMultiInput(content: "hi", detections: [.bullying], supportiveOutreach: true))
+        XCTAssertEqual(sentOption(), true, "analyse multi")
+
+        // Not set: no option, and no options block when nothing else is set.
+        _ = try? await client.detectBullying(DetectBullyingInput(content: "hi"))
+        XCTAssertNil(bodies.last?["options"])
+        _ = try? await client.detectRomanceScam(DetectionInput(content: "hi", supportiveOutreach: false))
+        XCTAssertNil(sentOption())
+    }
+
+    func testAnalyzeAnswersReviewOverSupportiveOutreach() async throws {
+        let client = try makeClient { request in
+            var json = Self.benignBullying
+            json["recommended_action"] = request.url?.path.hasSuffix("/bullying") == true ? "supportive_outreach" : "flag_for_review"
+            json["unsafe"] = true
+            json["categories"] = [] as [String]
+            return self.mockResponse(json: json)
+        }
+        let result = try await client.analyze(content: "test")
+        XCTAssertEqual(result.recommendedAction, .flagForReview)
+    }
 
     private static let benignBullying: [String: Any] = [
         "is_bullying": false, "bullying_type": [] as [String],
